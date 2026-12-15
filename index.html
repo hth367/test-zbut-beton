@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест – Безопасна работа при дейности с висок риск</title>
+<style>
+  :root{--dk:#1D5C3A;--gr:#2E8B57;--lt:#EAF6EE;--tx:#263238;--mu:#5F6F76;--rd:#C0392B;--rdl:#FDECEA;--bd:#D5E6DB}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--tx);background:#F4FAF6;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  header{background:var(--lt);border-radius:14px;padding:22px 22px 18px;margin-bottom:18px}
+  .kick{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--gr);text-transform:uppercase}
+  h1{font-size:24px;color:var(--dk);margin:6px 0 8px}
+  header p{margin:0;color:var(--mu);font-size:15px}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  label.name{display:block;font-weight:700;color:var(--dk);margin-bottom:6px}
+  input[type=text]{width:100%;font-size:17px;padding:10px 12px;border:1px solid #B9CFC1;border-radius:8px}
+  .q{font-weight:700;color:var(--dk);margin-bottom:10px;font-size:17px}
+  .q span{display:inline-block;min-width:28px;height:28px;border-radius:50%;background:var(--gr);color:#fff;text-align:center;line-height:28px;font-size:14px;margin-right:8px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:16px}
+  .opt:hover{background:var(--lt)}
+  .opt input{margin-top:4px;transform:scale(1.25)}
+  .missing{border-color:var(--rd);box-shadow:0 0 0 2px var(--rdl)}
+  .ok{background:#DFF2E5}.bad{background:var(--rdl)}
+  button{font-size:17px;font-weight:700;border:0;border-radius:10px;padding:13px 22px;cursor:pointer;background:var(--gr);color:#fff}
+  button.sec{background:#fff;color:var(--dk);border:1px solid var(--bd)}
+  .err{color:var(--rd);font-weight:700;margin:10px 0}
+  #result{display:none}
+  .score{font-size:44px;font-weight:800;color:var(--dk)}
+  .pass{color:var(--gr);font-weight:800;font-size:22px}.fail{color:var(--rd);font-weight:800;font-size:22px}
+  .meta{color:var(--mu);font-size:15px}
+  .rev{font-size:15px;margin-top:6px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  footer{color:var(--mu);font-size:13px;text-align:center;margin-top:24px}
+  @media print{body{background:#fff}.actions,#quiz{display:none!important}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kick">Проверка на знанията</div>
+    <h1>Безопасна работа при дейности с висок риск</h1>
+    <p>15 въпроса • по един верен отговор • успешен резултат при най-малко <b id="passTxt"></b> верни отговора</p>
+  </header>
+
+  <form id="quiz" autocomplete="off" novalidate>
+    <div class="card" id="nameCard">
+      <label class="name" for="fio">Име, презиме, фамилия</label>
+      <input type="text" id="fio" placeholder="Трите имена">
+    </div>
+    <div id="qs"></div>
+    <div class="err" id="err"></div>
+    <button type="submit">Предай теста</button>
+  </form>
+
+  <div id="result" class="card">
+    <div class="kick">Резултат</div>
+    <div id="rName" style="font-size:20px;font-weight:700;margin-top:6px"></div>
+    <div class="meta" id="rDate"></div>
+    <div class="score" id="rScore"></div>
+    <div id="rVerdict"></div>
+    <div id="rReview"></div>
+    <div class="actions">
+      <button class="sec" onclick="window.print()">Печат / запис като PDF</button>
+    </div>
+    <p class="meta">Покажете този екран на водещия обучението или го запазете.</p>
+  </div>
+  <footer>Обучение по безопасност и здраве при работа</footer>
+</div>
+
+<script>
+const PASS = 12;            // минимален брой верни отговори
+const SHOW_ANSWERS = true;  // false – след предаване се показва само резултатът
+
+const Q = [
+ [
+  "Кое от изброените е задължение на работещия по ЗЗБУТ?",
+  [
+   "Да използва правилно машините и ЛПС и да не изключва защитните устройства",
+   "Да реши сам дали да използва ЛПС",
+   "Да демонтира предпазител, ако пречи на работата",
+   "Да съобщава само за инциденти с пострадали"
+  ]
+ ],
+ [
+  "Работещият установи сериозна и непосредствена опасност за живота или здравето. Какво право има по Кодекса на труда (чл. 283)?",
+  [
+   "Да откаже или преустанови работата, като незабавно уведоми прекия ръководител",
+   "Да продължи и да докладва в края на смяната",
+   "Да спре само с писмено разрешение",
+   "Няма такова право"
+  ]
+ ],
+ [
+  "Коя мярка се прилага последна – когато останалите не осигуряват достатъчна защита?",
+  [
+   "Лични предпазни средства",
+   "Отстраняване на опасността",
+   "Технически мерки – предпазители, блокировки",
+   "Замяна с по-малко опасно"
+  ]
+ ],
+ [
+  "Какво означава знак за безопасност – син кръг с бял символ?",
+  [
+   "Задължително действие, например „Носи каска“",
+   "Забрана",
+   "Предупреждение за опасност",
+   "Път за евакуация"
+  ]
+ ],
+ [
+  "На работното място е станала злополука. Кое е правилното поведение?",
+  [
+   "Спиране и обезопасяване на мястото, сигнал на 112, първа помощ без излагане на опасност, незабавно уведомяване на ръководителя",
+   "Пострадалият се премества веднага, независимо от травмата",
+   "Работата продължава, докато дойде ръководителят",
+   "Мястото се почиства, за да не пречи"
+  ]
+ ],
+ [
+  "Камък падна до вас, без да има пострадал („почти инцидент“). Какво правите?",
+  [
+   "Докладвам веднага, за да се вземат мерки",
+   "Нищо – няма пострадал",
+   "Казвам само на колегата до мен",
+   "Докладвам, само ако се повтори"
+  ]
+ ],
+ [
+  "Приели сте лекарство, което предизвиква сънливост. Какво правите преди работа с машина?",
+  [
+   "Уведомявам прекия ръководител и не управлявам машина, докато това не е безопасно",
+   "Работя по-бавно",
+   "Пия кафе и започвам работа",
+   "Нищо – лекарството е предписано от лекар"
+  ]
+ ],
+ [
+  "Кога е най-голяма опасността от „камшичен удар“ на крайния маркуч на автобетонпомпата?",
+  [
+   "При старта на подаването и след прекъсване или запушване",
+   "При равномерно подаване на бетон",
+   "При прибиране на стрелата",
+   "При измиване на бетоновоза"
+  ]
+ ],
+ [
+  "Какво е правилното поведение при старта на подаването на бетон?",
+  [
+   "Никой не държи крайния маркуч и не стои в опасната зона около него",
+   "Крайният маркуч се държи здраво от двама работници",
+   "Маркучът се държи от кофража, като работникът се хваща за арматурата",
+   "Операторът стартира на максимална производителност"
+  ]
+ ],
+ [
+  "Тръбопроводът на помпата е запушен. Какво се прави преди отваряне на скоба?",
+  [
+   "Подаването се преустановява, налягането се освобождава по инструкцията на производителя, помпата се обезопасява срещу повторно пускане и се проверява липсата на остатъчно налягане преди отваряне на скобата",
+   "Удря се с чук, за да се отпуши",
+   "Скобата се отваря бавно, за да излезе налягането",
+   "Продухва се със сгъстен въздух"
+  ]
+ ],
+ [
+  "Как се позиционира автобетонпомпата?",
+  [
+   "Опорите се разполагат върху подходящи подложки на носещ терен, на безопасно разстояние от изкопи, като се осигурява необходимото отстояние на съоръжението и стрелата от електропроводите",
+   "На асфалт без подложки, ако е равен",
+   "Колкото се може по-близо до ръба на изкопа",
+   "Под електропровода, ако стрелата не го докосва"
+  ]
+ ],
+ [
+  "Бетоновоз маневрира на заден ход на обекта. Кое е правилно?",
+  [
+   "Само при видимост или със сигналист; при изгубен контакт – спиране",
+   "Водачът разчита на огледалата",
+   "Клаксонът е достатъчен",
+   "Пешеходците сами се пазят"
+  ]
+ ],
+ [
+  "Какво се прави преди почистване на смесител, бункер или транспортьор?",
+  [
+   "Изключване, заключване с личен катинар, обозначаване и проверка за липса на енергия",
+   "Достатъчно е машината да е спряна от пулта",
+   "Колега наблюдава пулта",
+   "Почиства се на минимални обороти"
+  ]
+ ],
+ [
+  "Мокрият бетон попада продължително върху кожата (например в ботуша). Какво е вярно?",
+  [
+   "Силно алкален е и може да причини химично изгаряне – кожата се измива с вода, а мокрото облекло се сменя",
+   "Безвреден е, ако не боли",
+   "Вреден е само при поглъщане",
+   "Опасен е само за очите"
+  ]
+ ],
+ [
+  "Пръски бетон попаднаха в окото. Какво се прави?",
+  [
+   "Обилно промиване с вода най-малко 15 минути и медицинска помощ",
+   "Окото се търка, за да излезе бетонът",
+   "Изчаква се да мине",
+   "Капва се олио"
+  ]
+ ]
+];
+const K = "MCwwLDAsMCwwLDAsMCwwLDAsMCwwLDAsMCwwLDA=";   // кодирани верни отговори (индекси от 0)
+const ANS = atob(K).split(",").map(Number);
+// фиксирано разместване на верния отговор (еднакво при всяко зареждане)
+const POS = [1, 3, 0, 2, 1, 2, 0, 3, 1, 2, 0, 1, 3, 2, 1];
+Q.forEach((q, i) => { const o = q[1], a = ANS[i], t = POS[i]; [o[a], o[t]] = [o[t], o[a]]; ANS[i] = t; });
+
+document.getElementById("passTxt").textContent = PASS;
+const qs = document.getElementById("qs");
+Q.forEach((q, i) => {
+  const d = document.createElement("div"); d.className = "card"; d.id = "c" + i;
+  d.innerHTML = `<div class="q"><span>${i + 1}</span>${q[0]}</div>` +
+    q[1].map((o, j) => `<label class="opt" id="o${i}_${j}"><input type="radio" name="q${i}" value="${j}"><div>${String.fromCharCode(1072 + j)}) ${o}</div></label>`).join("");
+  qs.appendChild(d);
+});
+
+document.getElementById("quiz").addEventListener("submit", e => {
+  e.preventDefault();
+  const err = document.getElementById("err"); err.textContent = "";
+  const name = document.getElementById("fio").value.trim();
+  document.querySelectorAll(".missing").forEach(x => x.classList.remove("missing"));
+  let missing = [];
+  if (name.split(/\s+/).length < 2) { document.getElementById("nameCard").classList.add("missing"); missing.push("имена"); }
+  const picked = Q.map((_, i) => { const r = document.querySelector(`input[name=q${i}]:checked`); return r ? +r.value : null; });
+  picked.forEach((p, i) => { if (p === null) { document.getElementById("c" + i).classList.add("missing"); missing.push(i + 1); } });
+  if (missing.length) { err.textContent = "Попълнете: " + missing.join(", "); document.querySelector(".missing").scrollIntoView({behavior: "smooth", block: "center"}); return; }
+
+  const score = picked.filter((p, i) => p === ANS[i]).length;
+  document.getElementById("rName").textContent = name;
+  document.getElementById("rDate").textContent = new Date().toLocaleString("bg-BG");
+  document.getElementById("rScore").textContent = `${score} / ${Q.length}`;
+  document.getElementById("rVerdict").innerHTML = score >= PASS ? '<span class="pass">Успешно положен тест</span>' : '<span class="fail">Неуспешен тест – необходимо е повторно запознаване с материала</span>';
+  if (SHOW_ANSWERS) {
+    const wrong = picked.map((p, i) => p === ANS[i] ? null : i).filter(x => x !== null);
+    document.getElementById("rReview").innerHTML = wrong.length ? '<p class="rev"><b>Въпроси с грешен отговор:</b></p>' + wrong.map(i =>
+      `<p class="rev">${i + 1}. ${Q[i][0]}<br><span style="color:#2E8B57">✔ ${Q[i][1][ANS[i]]}</span></p>`).join("") : '<p class="rev">Всички отговори са верни.</p>';
+  }
+  document.getElementById("quiz").style.display = "none";
+  document.getElementById("result").style.display = "block";
+  window.scrollTo(0, 0);
+});
+</script>
+</body>
+</html>
